@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <clipPath id="windowPane">
+      <path d="M 42 210 L 42 104 A 86 72 0 0 1 214 104 L 214 210 Z" />
+    </clipPath>
+  </defs>
+
+  <!-- Outer Wooden Window Frame -->
+  <path d="M 24 214 L 24 102 A 104 88 0 0 1 232 102 L 232 214 Z" fill="#4A3124" />
+
+  <!-- Window Glass & Scene -->
+  <g clip-path="url(#windowPane)">
+    <rect x="40" y="28" width="176" height="186" fill="#13293D" />
+
+    <!-- Stars & Crescent Moon -->
+    <circle cx="72" cy="70" r="3" fill="#F2ECE1" opacity="0.85" />
+    <circle cx="96" cy="54" r="2.2" fill="#F2ECE1" opacity="0.7" />
+    <circle cx="152" cy="52" r="2.5" fill="#F2ECE1" opacity="0.8" />
+    <circle cx="66" cy="110" r="2.2" fill="#F2ECE1" opacity="0.65" />
+    <circle cx="182" cy="72" r="11" fill="#EBD6A7" />
+    <circle cx="177" cy="69" r="9.5" fill="#13293D" />
+
+    <!-- Santa Shoulders -->
+    <ellipse cx="128" cy="212" rx="68" ry="34" fill="#B83333" />
+    <rect x="116" y="180" width="24" height="34" rx="6" fill="#F2ECE1" />
+
+    <!-- Santa Ears & Face -->
+    <circle cx="86" cy="140" r="8" fill="#E8B68F" />
+    <circle cx="170" cy="140" r="8" fill="#E8B68F" />
+    <ellipse cx="128" cy="140" rx="42" ry="40" fill="#F5CBA7" />
+
+    <!-- Connected Beard -->
+    <path d="M 86 138 C 85 168 96 196 128 202 C 160 196 171 168 170 138 Q 128 158 86 138 Z" fill="#F2ECE1" />
+
+    <!-- Rosy Cheeks -->
+    <circle cx="104" cy="146" r="7.5" fill="#E59A8E" />
+    <circle cx="152" cy="146" r="7.5" fill="#E59A8E" />
+
+    <!-- Eyes & Gold Glasses -->
+    <circle cx="113" cy="133" r="6.5" fill="#FFFFFF" />
+    <circle cx="143" cy="133" r="6.5" fill="#FFFFFF" />
+    <circle cx="113" cy="133" r="3.6" fill="#182226" />
+    <circle cx="143" cy="133" r="3.6" fill="#182226" />
+    <circle cx="113" cy="133" r="10.5" fill="none" stroke="#D4A03E" stroke-width="2.5" />
+    <circle cx="143" cy="133" r="10.5" fill="none" stroke="#D4A03E" stroke-width="2.5" />
+    <line x1="123.5" y1="133" x2="132.5" y2="133" stroke="#D4A03E" stroke-width="2.5" />
+
+    <!-- Nose, Smile & Mustache -->
+    <ellipse cx="128" cy="144" rx="7" ry="6" fill="#E28E82" />
+    <path d="M 119 160 Q 128 168 137 160" fill="none" stroke="#8C3232" stroke-width="3" stroke-linecap="round" />
+    <ellipse cx="115" cy="153" rx="16" ry="6.5" transform="rotate(-10 115 153)" fill="#FFFFFF" />
+    <ellipse cx="141" cy="153" rx="16" ry="6.5" transform="rotate(10 141 153)" fill="#FFFFFF" />
+
+    <!-- Solid Cranberry Santa Hat -->
+    <path d="M 85 112 C 88 74 118 56 150 64 C 172 70 186 86 184 104 L 172 106 C 171 94 162 88 156 88 C 165 96 170 104 171 112 Z" fill="#B83333" />
+    <circle cx="180" cy="107" r="10" fill="#F2ECE1" />
+    <rect x="81" y="99" width="94" height="17" rx="8.5" fill="#F2ECE1" />
+  </g>
+
+  <!-- Ivory Inner Window Sash -->
+  <path d="M 42 210 L 42 104 A 86 72 0 0 1 214 104 L 214 210 Z" fill="none" stroke="#EFE8DC" stroke-width="7" />
+
+  <!-- Wooden Windowsill -->
+  <rect x="14" y="208" width="228" height="22" rx="7" fill="#6B4A38" />
+  <rect x="16" y="220" width="224" height="10" rx="4" fill="#4A3124" />
+
+  <!-- Festive Pine Garland & Ribbon Bow -->
+  <ellipse cx="64" cy="218" rx="34" ry="10" fill="#256646" />
+  <ellipse cx="128" cy="220" rx="44" ry="11" fill="#1E5B3E" />
+  <ellipse cx="192" cy="218" rx="34" ry="10" fill="#256646" />
+  <circle cx="76" cy="222" r="7" fill="#C43636" />
+  <circle cx="180" cy="222" r="7" fill="#C43636" />
+  <circle cx="102" cy="224" r="6" fill="#D4A03E" />
+  <circle cx="154" cy="224" r="6" fill="#D4A03E" />
+
+  <!-- Center Bow -->
+  <ellipse cx="115" cy="219" rx="13" ry="8" transform="rotate(-14 115 219)" fill="#C43636" />
+  <ellipse cx="141" cy="219" rx="13" ry="8" transform="rotate(14 141 219)" fill="#C43636" />
+  <rect x="122" y="213" width="12" height="13" rx="4" fill="#D64545" />
+</svg>

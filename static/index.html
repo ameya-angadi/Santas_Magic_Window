@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Santa's Magic Window</title>
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
+  <style>
+    :root {
+      --bg-wall: #182226;
+      --panel-bg: #1E2A30;
+      --card-bg: #141D21;
+      --btn-sec: #24333A;
+      --btn-sec-active: #2E414A;
+      --border: #2F4047;
+      --ivory: #F2ECE1;
+      --muted: #98AAB3;
+      --cranberry: #B83333;
+      --cranberry-active: #9B2828;
+      --pine: #2A6F4E;
+      --pine-active: #225B40;
+      --gold: #D4A03E;
+      --gold-btn: #A87A24;
+      --gold-btn-active: #8C651D;
+      --santa-red: #DF6B66;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-wall);
+      color: var(--ivory);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .window-stage {
+      position: relative;
+      background-color: var(--bg-wall);
+      padding: clamp(10px, 1.8vmin, 22px);
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    canvas#windowCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .side-panel {
+      background-color: var(--panel-bg);
+      border-left: 2px solid var(--border);
+      padding: clamp(12px, 2.2vmin, 26px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(10px, 1.6vmin, 18px);
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: clamp(17px, 2.1vw, 26px);
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--ivory);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: clamp(4px, 0.6vmin, 6px) clamp(9px, 1.1vmin, 13px);
+      border-radius: 999px;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      font-size: clamp(10px, 1.05vw, 13px);
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      color: var(--ivory);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--pine);
+    }
+
+    .status-dot.listening { background-color: var(--cranberry); }
+    .status-dot.thinking  { background-color: var(--gold); }
+    .status-dot.speaking  { background-color: #4EA8DE; }
+    .status-dot.carol     { background-color: var(--gold); }
+
+    .transcript-card {
+      flex: 1;
+      min-height: 0;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: clamp(12px, 1.8vmin, 20px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.5vmin, 16px);
+      overflow-y: auto;
+    }
+
+    .placeholder {
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      font-size: clamp(13px, 1.35vw, 17px);
+      line-height: 1.5;
+      max-width: 28ch;
+    }
+
+    .line {
+      font-size: clamp(14px, 1.45vw, 19px);
+      line-height: 1.48;
+      color: var(--ivory);
+      word-wrap: break-word;
+    }
+
+    .line .speaker-you {
+      font-weight: 700;
+      color: var(--gold);
+      margin-right: 4px;
+    }
+
+    .line .speaker-santa {
+      font-weight: 700;
+      color: var(--santa-red);
+      margin-right: 4px;
+    }
+
+    .notice {
+      font-size: clamp(12px, 1.15vw, 14px);
+      color: var(--gold);
+      background-color: #262319;
+      border: 1px solid #594A23;
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.1vmin, 12px);
+      flex-shrink: 0;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(8px, 1.1vmin, 12px);
+    }
+
+    .secondary-btn {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: clamp(10px, 1.4vh, 14px) 12px;
+      font-size: clamp(13px, 1.25vw, 16px);
+      font-weight: 600;
+      color: var(--ivory);
+      background-color: var(--btn-sec);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .secondary-btn:active:not(:disabled) {
+      background-color: var(--btn-sec-active);
+    }
+
+    .secondary-btn.playing {
+      background-color: var(--gold-btn);
+      border-color: var(--gold);
+      color: var(--ivory);
+    }
+
+    .secondary-btn.playing:active {
+      background-color: var(--gold-btn-active);
+    }
+
+    .secondary-btn:disabled {
+      background-color: #232F35;
+      border-color: #2A383E;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .sec-icon {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .sec-icon.carol-icon { background-color: var(--gold); border-radius: 50%; }
+    .secondary-btn.playing .sec-icon.carol-icon { background-color: var(--ivory); border-radius: 2px; }
+    .sec-icon.fact-icon  { background-color: var(--santa-red); transform: rotate(45deg); }
+    .secondary-btn:disabled .sec-icon { background-color: var(--muted); }
+
+    .record-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: clamp(12px, 1.8vh, 18px) 18px;
+      font-size: clamp(15px, 1.5vw, 19px);
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--ivory);
+      background-color: var(--pine);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: background-color 0.15s ease;
+    }
+
+    .record-btn:active:not(:disabled) {
+      background-color: var(--pine-active);
+    }
+
+    .record-btn.recording {
+      background-color: var(--cranberry);
+    }
+
+    .record-btn.recording:active {
+      background-color: var(--cranberry-active);
+    }
+
+    .record-btn:disabled {
+      background-color: #2E3D44;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background-color: var(--ivory);
+      flex-shrink: 0;
+    }
+
+    .record-btn.recording .btn-icon {
+      border-radius: 2px;
+    }
+
+    .record-btn:disabled .btn-icon {
+      background-color: var(--muted);
+    }
+
+    .close-btn {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: clamp(7px, 1vh, 10px) 12px;
+      font-size: clamp(12px, 1.1vw, 14px);
+      font-weight: 600;
+      color: var(--muted);
+      background-color: var(--card-bg);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .close-btn:active:not(:disabled) {
+      background-color: var(--cranberry-active);
+      border-color: var(--cranberry);
+      color: var(--ivory);
+    }
+
+    .close-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .footer-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: clamp(10px, 0.95vw, 12px);
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+
+    @media (max-width: 760px), (max-aspect-ratio: 11/10) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(260px, 52vh) 1fr;
+      }
+
+      .side-panel {
+        border-left: none;
+        border-top: 2px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="window-stage" id="windowStage">
+      <canvas id="windowCanvas"></canvas>
+    </main>
+
+    <aside class="side-panel">
+      <header class="header">
+        <div class="title-row">
+          <h1 class="title">Santa's Magic Window</h1>
+          <div class="status-pill">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="statusLabel">READY</span>
+          </div>
+        </div>
+      </header>
+
+      <section class="transcript-card" aria-live="polite">
+        <div id="placeholder" class="placeholder">
+          Tap Start Recording to talk to Santa, or try a Christmas Carol or Fun Fact below.
+        </div>
+        <div id="youLine" class="line hidden"><span class="speaker-you">You:</span> <span id="youText"></span></div>
+        <div id="santaLine" class="line hidden"><span class="speaker-santa">Santa:</span> <span id="santaText"></span></div>
+        <div id="noticeBox" class="notice hidden"></div>
+      </section>
+
+      <footer class="controls">
+        <div class="quick-actions">
+          <button id="carolBtn" class="secondary-btn" type="button">
+            <span class="sec-icon carol-icon"></span>
+            <span id="carolBtnText">Play Carol</span>
+          </button>
+          <button id="factBtn" class="secondary-btn" type="button">
+            <span class="sec-icon fact-icon"></span>
+            <span>Christmas Fact</span>
+          </button>
+        </div>
+
+        <button id="recordBtn" class="record-btn" type="button">
+          <span class="btn-icon"></span>
+          <span id="btnText">Start Recording</span>
+        </button>
+
+        <button id="closeBtn" class="close-btn" type="button">Close Conversation</button>
+
+        <div class="footer-meta">
+          <span>NORTH POLE DIRECT</span>
+          <span>LIVE FROM THE WORKSHOP</span>
+        </div>
+      </footer>
+    </aside>
+  </div>
+
+  <script>
+    const stage = document.getElementById("windowStage");
+    const canvas = document.getElementById("windowCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const statusDot = document.getElementById("statusDot");
+    const statusLabel = document.getElementById("statusLabel");
+    const placeholder = document.getElementById("placeholder");
+    const youLine = document.getElementById("youLine");
+    const youText = document.getElementById("youText");
+    const santaLine = document.getElementById("santaLine");
+    const santaText = document.getElementById("santaText");
+    const noticeBox = document.getElementById("noticeBox");
+    const recordBtn = document.getElementById("recordBtn");
+    const btnText = document.getElementById("btnText");
+    const carolBtn = document.getElementById("carolBtn");
+    const carolBtnText = document.getElementById("carolBtnText");
+    const factBtn = document.getElementById("factBtn");
+    const closeBtn = document.getElementById("closeBtn");
+
+    let ws = null;
+    let appState = {
+      status: "idle",
+      carol_playing: false,
+      you_text: "",
+      santa_text: "",
+      mouth: 0.0,
+      notice: ""
+    };
+
+    let currentMouth = 0;
+    let currentEyeX = 0;
+    let currentEyeY = 0;
+    let currentTilt = 0;
+    let currentLeftBrow = 0;
+    let currentRightBrow = 0;
+    let blinkStart = 0;
+    let blinkDuration = 180;
+    let blinkNext = performance.now() + 2400;
+
+    const snowflakes = Array.from({ length: 44 }, function () {
+      return {
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.5 + Math.random() * 2.5,
+        vy: 0.0007 + Math.random() * 0.0014,
+        vx: (Math.random() - 0.5) * 0.0004
+      };
+    });
+
+    const stars = Array.from({ length: 18 }, function (_, i) {
+      return {
+        x: ((i * 37) % 88) / 100 + 0.06,
+        y: ((i * 23) % 44) / 100 + 0.06,
+        r: (i % 3 === 0) ? 2.2 : 1.4,
+        phase: i * 0.8
+      };
+    });
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(resizeCanvas).observe(stage);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function updateUI() {
+      const st = appState.status || "idle";
+      const carolOn = Boolean(appState.carol_playing);
+
+      if (st === "idle" && carolOn) {
+        statusDot.className = "status-dot carol";
+        statusLabel.textContent = "PLAYING CAROL";
+      } else {
+        statusDot.className = "status-dot" + (st !== "idle" ? " " + st : "");
+        const labels = {
+          idle: "READY",
+          listening: "LISTENING",
+          thinking: "THINKING",
+          speaking: "SPEAKING"
+        };
+        statusLabel.textContent = labels[st] || "READY";
+      }
+
+      const hasYou = Boolean(appState.you_text);
+      const hasSanta = Boolean(appState.santa_text);
+      const hasNotice = Boolean(appState.notice);
+
+      if (hasYou) {
+        youText.textContent = '"' + appState.you_text + '"';
+        youLine.classList.remove("hidden");
+      } else {
+        youText.textContent = "";
+        youLine.classList.add("hidden");
+      }
+
+      if (hasSanta) {
+        santaText.textContent = '"' + appState.santa_text + '"';
+        santaLine.classList.remove("hidden");
+      } else {
+        santaText.textContent = "";
+        santaLine.classList.add("hidden");
+      }
+
+      if (hasNotice) {
+        noticeBox.textContent = appState.notice;
+        noticeBox.classList.remove("hidden");
+      } else {
+        noticeBox.textContent = "";
+        noticeBox.classList.add("hidden");
+      }
+
+      if (!hasYou && !hasSanta && !hasNotice) {
+        placeholder.classList.remove("hidden");
+        if (st === "listening") {
+          placeholder.textContent = "Listening through the Magic Window... Tap Stop Recording when done.";
+        } else if (st === "thinking") {
+          placeholder.textContent = "Santa is thinking in his workshop...";
+        } else if (carolOn) {
+          placeholder.textContent = "Enjoying a Christmas carol from the North Pole!";
+        } else {
+          placeholder.textContent = "Tap Start Recording to talk to Santa, or try a Christmas Carol or Fun Fact below.";
+        }
+      } else {
+        placeholder.classList.add("hidden");
+      }
+
+      // Secondary buttons
+      if (carolOn) {
+        carolBtn.classList.add("playing");
+        carolBtnText.textContent = "Stop Carol";
+      } else {
+        carolBtn.classList.remove("playing");
+        carolBtnText.textContent = "Play Carol";
+      }
+      carolBtn.disabled = (st !== "idle" && !carolOn);
+      factBtn.disabled = (st !== "idle");
+
+      // Record button
+      if (st === "idle") {
+        recordBtn.disabled = false;
+        recordBtn.classList.remove("recording");
+        btnText.textContent = "Start Recording";
+      } else if (st === "listening") {
+        recordBtn.disabled = false;
+        recordBtn.classList.add("recording");
+        btnText.textContent = "Stop Recording";
+      } else if (st === "thinking") {
+        recordBtn.disabled = true;
+        recordBtn.classList.remove("recording");
+        btnText.textContent = "Santa is thinking...";
+      } else if (st === "speaking") {
+        recordBtn.disabled = true;
+        recordBtn.classList.remove("recording");
+        btnText.textContent = "Santa is speaking...";
+      }
+    }
+
+    async function postEndpoint(endpoint) {
+      try {
+        const res = await fetch(endpoint, { method: "POST" });
+        if (res.ok) {
+          appState = await res.json();
+          updateUI();
+        }
+      } catch (err) {
+        console.error("Action failed:", err);
+      }
+    }
+
+    recordBtn.addEventListener("click", function () {
+      if (appState.status === "idle") {
+        postEndpoint("/api/record/start");
+      } else if (appState.status === "listening") {
+        postEndpoint("/api/record/stop");
+      }
+    });
+
+    carolBtn.addEventListener("click", function () {
+      postEndpoint("/api/carol/toggle");
+    });
+
+    factBtn.addEventListener("click", function () {
+      if (appState.status === "idle") {
+        postEndpoint("/api/fun_fact");
+      }
+    });
+
+    closeBtn.addEventListener("click", async function () {
+      closeBtn.disabled = true;
+      recordBtn.disabled = true;
+      carolBtn.disabled = true;
+      factBtn.disabled = true;
+      closeBtn.textContent = "Closing services...";
+      try {
+        await fetch("/api/shutdown", { method: "POST" });
+      } catch (err) {
+        console.error("Shutdown request error:", err);
+      }
+      setTimeout(function () { window.close(); }, 1500);
+    });
+
+    window.addEventListener("keydown", function (e) {
+      if (e.code === "Space" && !e.repeat) {
+        e.preventDefault();
+        recordBtn.click();
+      }
+    });
+
+    function connectWS() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      ws = new WebSocket(proto + "://" + location.host + "/ws");
+      ws.onmessage = function (ev) {
+        appState = JSON.parse(ev.data);
+        updateUI();
+      };
+      ws.onclose = function () {
+        setTimeout(connectWS, 1200);
+      };
+    }
+    connectWS();
+
+    // ---------------- FLAT VECTOR HELPERS ----------------
+    function drawPineTree(x, baseY, height, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x, baseY - height);
+      ctx.lineTo(x - height * 0.36, baseY);
+      ctx.lineTo(x + height * 0.36, baseY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawHollyCluster(x, y, s, rot) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot || 0);
+      ctx.scale(s, s);
+      ctx.fillStyle = "#1E5B3E";
+      ctx.beginPath();
+      ctx.ellipse(-15, 2, 16, 7.5, -0.38, 0, Math.PI * 2);
+      ctx.ellipse(15, 2, 16, 7.5, 0.38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#2F7D56";
+      ctx.beginPath();
+      ctx.ellipse(-12, -2, 11, 4.5, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(12, -2, 11, 4.5, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#C43636";
+      ctx.beginPath(); ctx.arc(0, -3, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-5.5, 3.5, 4.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(5.5, 3.5, 4.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#F09B96";
+      ctx.beginPath(); ctx.arc(-1.5, -4.5, 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-6.8, 2.2, 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(4.2, 2.2, 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBauble(x, y, r, bodyColor, dotColor) {
+      ctx.fillStyle = "#D4A03E";
+      ctx.fillRect(x - r * 0.32, y - r - r * 0.28, r * 0.64, r * 0.36);
+      ctx.fillStyle = bodyColor;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = dotColor;
+      ctx.beginPath();
+      ctx.arc(x - r * 0.32, y - r * 0.30, r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawRibbonBow(x, y, s) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = "#962424";
+      ctx.beginPath();
+      ctx.moveTo(-4, 4);
+      ctx.lineTo(-18, 26);
+      ctx.lineTo(-9, 22);
+      ctx.lineTo(-4, 28);
+      ctx.lineTo(1, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(4, 4);
+      ctx.lineTo(18, 26);
+      ctx.lineTo(9, 22);
+      ctx.lineTo(4, 28);
+      ctx.lineTo(-1, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#C43636";
+      ctx.beginPath();
+      ctx.ellipse(-16, -2, 16, 10, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(16, -2, 16, 10, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#9E2828";
+      ctx.beginPath();
+      ctx.ellipse(-13, -1, 8, 4.5, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(13, -1, 8, 4.5, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#D64545";
+      ctx.beginPath();
+      ctx.roundRect(-7, -8, 14, 15, 5);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSillGarland(leftX, rightX, sillY, unit) {
+      const span = rightX - leftX;
+      const steps = Math.max(10, Math.round(span / (28 * unit)));
+      const midX = (leftX + rightX) / 2;
+
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const gx = leftX + t * span;
+        const sag = Math.sin(t * Math.PI) * 7 * unit;
+        const gy = sillY + sag;
+        ctx.fillStyle = (i % 2 === 0) ? "#1C5237" : "#256646";
+        ctx.beginPath();
+        ctx.ellipse(gx, gy, 24 * unit, 12.5 * unit, (t - 0.5) * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let i = 0; i < steps; i++) {
+        const t = (i + 0.5) / steps;
+        const gx = leftX + t * span;
+        const sag = Math.sin(t * Math.PI) * 7 * unit;
+        ctx.fillStyle = "#2E7A54";
+        ctx.beginPath();
+        ctx.ellipse(gx, sillY - 3 * unit + sag, 18 * unit, 8.5 * unit, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawBauble(leftX + span * 0.19, sillY + 6 * unit, 8.5 * unit, "#C43636", "#F09B96");
+      drawBauble(leftX + span * 0.34, sillY + 8 * unit, 7.5 * unit, "#D4A03E", "#F5E2B3");
+      drawBauble(leftX + span * 0.66, sillY + 8 * unit, 7.5 * unit, "#D4A03E", "#F5E2B3");
+      drawBauble(leftX + span * 0.81, sillY + 6 * unit, 8.5 * unit, "#C43636", "#F09B96");
+
+      drawHollyCluster(leftX + span * 0.08, sillY - 2 * unit, 1.05 * unit, -0.18);
+      drawHollyCluster(leftX + span * 0.92, sillY - 2 * unit, 1.05 * unit, 0.18);
+
+      drawRibbonBow(midX, sillY + 2 * unit, 1.05 * unit);
+    }
+
+    // ---------------- MAIN ANIMATION LOOP ----------------
+    function drawFrame(now) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (!w || !h) {
+        requestAnimationFrame(drawFrame);
+        return;
+      }
+      ctx.clearRect(0, 0, w, h);
+
+      const unit = Math.max(0.65, Math.min(w / 540, h / 540));
+      const frameThick = Math.round(18 * unit);
+      const sillHeight = Math.round(22 * unit);
+      const apronHeight = Math.round(14 * unit);
+
+      const outerX = Math.round(10 * unit);
+      const outerY = Math.round(6 * unit);
+      const outerW = w - outerX * 2;
+      const outerH = h - outerY - sillHeight - apronHeight;
+
+      const innerX = outerX + frameThick;
+      const innerY = outerY + frameThick;
+      const innerW = outerW - frameThick * 2;
+      const innerH = outerH - frameThick;
+      const archR = Math.min(innerW * 0.16, 48 * unit);
+
+      // 1. Outer Timber Window Casing
+      ctx.fillStyle = "#4A3124";
+      ctx.beginPath();
+      ctx.roundRect(outerX, outerY, outerW, outerH + 4, [archR + frameThick, archR + frameThick, 4, 4]);
+      ctx.fill();
+
+      ctx.strokeStyle = "#6B4A38";
+      ctx.lineWidth = Math.max(2, 3 * unit);
+      ctx.beginPath();
+      ctx.roundRect(
+        outerX + 5 * unit,
+        outerY + 5 * unit,
+        outerW - 10 * unit,
+        outerH - 4 * unit,
+        [archR + frameThick - 5 * unit, archR + frameThick - 5 * unit, 3, 3]
+      );
+      ctx.stroke();
+
+      // 2. Clip inside window glass
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(innerX, innerY, innerW, innerH, [archR, archR, 3, 3]);
+      ctx.clip();
+
+      ctx.fillStyle = "#13293D";
+      ctx.fillRect(innerX, innerY, innerW, innerH);
+
+      for (const st of stars) {
+        const alpha = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.002 + st.phase));
+        ctx.fillStyle = "rgba(242, 236, 225, " + alpha.toFixed(2) + ")";
+        ctx.beginPath();
+        ctx.arc(innerX + st.x * innerW, innerY + st.y * innerH, st.r * unit, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const mx = innerX + innerW * 0.80;
+      const my = innerY + innerH * 0.25;
+      ctx.fillStyle = "#EBD6A7";
+      ctx.beginPath(); ctx.arc(mx, my, 17 * unit, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#13293D";
+      ctx.beginPath(); ctx.arc(mx - 6.5 * unit, my - 3.5 * unit, 14 * unit, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = "#1E3A4C";
+      ctx.beginPath();
+      ctx.ellipse(innerX + innerW * 0.5, innerY + innerH + 18 * unit, innerW * 0.68, innerH * 0.24, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawPineTree(innerX + innerW * 0.16, innerY + innerH * 0.92, innerH * 0.20, "#193338");
+      drawPineTree(innerX + innerW * 0.24, innerY + innerH * 0.94, innerH * 0.14, "#152B30");
+      drawPineTree(innerX + innerW * 0.84, innerY + innerH * 0.92, innerH * 0.18, "#193338");
+
+      ctx.fillStyle = "rgba(242, 236, 225, 0.78)";
+      for (const f of snowflakes) {
+        f.y += f.vy;
+        f.x += f.vx;
+        if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+        if (f.x < 0) f.x = 1;
+        if (f.x > 1) f.x = 0;
+        ctx.beginPath();
+        ctx.arc(innerX + f.x * innerW, innerY + f.y * innerH, f.r * unit, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // ---------------- SANTA CHARACTER ----------------
+      const st = appState.status;
+      const carolOn = Boolean(appState.carol_playing) && st === "idle";
+      currentMouth += ((appState.mouth || 0) - currentMouth) * 0.36;
+
+      if (now >= blinkNext) {
+        blinkStart = now;
+        blinkDuration = 175;
+        blinkNext = now + (st === "thinking" ? 2100 : 2900) + Math.random() * 2100;
+      }
+      let blinkAmt = 0;
+      if (now >= blinkStart && now < blinkStart + blinkDuration) {
+        const p = (now - blinkStart) / blinkDuration;
+        blinkAmt = Math.sin(p * Math.PI);
+      }
+
+      let targetEyeX = Math.sin(now * 0.00055) * 2.0;
+      let targetEyeY = 0;
+      let targetTilt = Math.sin(now * 0.0009) * 0.012;
+      let targetLeftBrow = 0;
+      let targetRightBrow = 0;
+
+      if (st === "listening") {
+        targetEyeX = 0;
+        targetEyeY = 0;
+        targetTilt = -0.028;
+        targetLeftBrow = -5;
+        targetRightBrow = -5;
+      } else if (st === "thinking") {
+        targetEyeX = 3.2 + Math.sin(now * 0.0008) * 0.7;
+        targetEyeY = -3.4 + Math.cos(now * 0.0007) * 0.5;
+        targetTilt = 0.036 + Math.sin(now * 0.001) * 0.008;
+        targetLeftBrow = -5;
+        targetRightBrow = 1.5;
+      } else if (st === "speaking") {
+        targetEyeX = Math.sin(now * 0.0011) * 1.4;
+        targetEyeY = 0;
+        targetTilt = Math.sin(now * 0.0024) * 0.022;
+        targetLeftBrow = -2 - currentMouth * 3.5;
+        targetRightBrow = -2 - currentMouth * 3.5;
+      } else if (carolOn) {
+        // Cheerful rhythmic head sway to the Christmas carol
+        targetEyeX = Math.sin(now * 0.0046) * 2.2;
+        targetEyeY = 0;
+        targetTilt = Math.sin(now * 0.0046) * 0.055;
+        targetLeftBrow = -3;
+        targetRightBrow = -3;
+      }
+
+      currentEyeX += (targetEyeX - currentEyeX) * 0.10;
+      currentEyeY += (targetEyeY - currentEyeY) * 0.10;
+      currentTilt += (targetTilt - currentTilt) * 0.10;
+      currentLeftBrow += (targetLeftBrow - currentLeftBrow) * 0.12;
+      currentRightBrow += (targetRightBrow - currentRightBrow) * 0.12;
+
+      const santaScale = Math.min(innerW / 350, innerH / 385);
+      const breathY = carolOn
+        ? Math.abs(Math.sin(now * 0.0046)) * 5.0
+        : Math.sin(now * 0.0021) * 3.2;
+      const speakBounce = (st === "speaking") ? currentMouth * 3.5 : 0;
+
+      ctx.save();
+      ctx.translate(innerX + innerW / 2, innerY + innerH * 0.62 + (breathY + speakBounce) * santaScale);
+      ctx.rotate(currentTilt);
+      ctx.scale(santaScale, santaScale);
+
+      // Shoulders / Red Coat
+      ctx.fillStyle = "#B83333";
+      ctx.beginPath();
+      ctx.ellipse(0, 152, 138, 78, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(-138, 150, 276, 60);
+
+      // Coat Fur Placket Trim
+      ctx.fillStyle = "#F2ECE1";
+      ctx.beginPath();
+      ctx.roundRect(-22, 92, 44, 110, 12);
+      ctx.fill();
+
+      // Side hair behind ears
+      ctx.fillStyle = "#EAE3D6";
+      ctx.beginPath();
+      ctx.arc(-84, -18, 22, 0, Math.PI * 2);
+      ctx.arc(84, -18, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ears
+      ctx.fillStyle = "#E8B68F";
+      ctx.beginPath();
+      ctx.arc(-86, 4, 14, 0, Math.PI * 2);
+      ctx.arc(86, 4, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#D89F78";
+      ctx.beginPath();
+      ctx.arc(-86, 5, 6.5, 0, Math.PI * 2);
+      ctx.arc(86, 5, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Face
+      ctx.fillStyle = "#F5CBA7";
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 86, 82, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Beard
+      const beardDrop = currentMouth * 5.5;
+      ctx.fillStyle = "#F2ECE1";
+      ctx.beginPath();
+      ctx.moveTo(-86, 0);
+      ctx.bezierCurveTo(-88, 42, -82, 92, -48, 124 + beardDrop * 0.6);
+      ctx.bezierCurveTo(-24, 142 + beardDrop, 24, 142 + beardDrop, 48, 124 + beardDrop * 0.6);
+      ctx.bezierCurveTo(82, 92, 88, 42, 86, 0);
+      ctx.quadraticCurveTo(70, 22, 46, 30);
+      ctx.quadraticCurveTo(0, 38, -46, 30);
+      ctx.quadraticCurveTo(-70, 22, -86, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#E5DDD0";
+      ctx.beginPath();
+      ctx.moveTo(-64, 102 + beardDrop * 0.4);
+      ctx.bezierCurveTo(-32, 134 + beardDrop, 32, 134 + beardDrop, 64, 102 + beardDrop * 0.4);
+      ctx.bezierCurveTo(32, 144 + beardDrop, -32, 144 + beardDrop, -64, 102 + beardDrop * 0.4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rosy Cheeks
+      ctx.fillStyle = (st === "speaking" || carolOn) ? "#E89284" : "#E59A8E";
+      ctx.beginPath();
+      ctx.arc(-50, 14, 14, 0, Math.PI * 2);
+      ctx.arc(50, 14, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyebrows
+      ctx.strokeStyle = "#F2ECE1";
+      ctx.lineWidth = 8.5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-50, -30 + currentLeftBrow);
+      ctx.quadraticCurveTo(-34, -36 + currentLeftBrow, -18, -32 + currentLeftBrow);
+      ctx.moveTo(18, -32 + currentRightBrow);
+      ctx.quadraticCurveTo(34, -36 + currentRightBrow, 50, -30 + currentRightBrow);
+      ctx.stroke();
+
+      // Eyes
+      const eyeOpenScale = Math.max(0.06, 1 - blinkAmt);
+      for (const ex of [-31, 31]) {
+        if (blinkAmt > 0.85) {
+          ctx.strokeStyle = "#182226";
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(ex - 11, -10);
+          ctx.quadraticCurveTo(ex, -7, ex + 11, -10);
+          ctx.stroke();
+        } else {
+          ctx.save();
+          ctx.translate(ex, -10);
+          ctx.scale(1, eyeOpenScale);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 13, 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#182226";
+          ctx.beginPath();
+          ctx.arc(currentEyeX, currentEyeY, 7, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.beginPath();
+          ctx.arc(currentEyeX - 2.3, currentEyeY - 2.5, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Glasses
+      ctx.strokeStyle = "#D4A03E";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(-31, -10, 21, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(31, -10, 21, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-10, -10);
+      ctx.lineTo(10, -10);
+      ctx.moveTo(-52, -10);
+      ctx.lineTo(-82, -6);
+      ctx.moveTo(52, -10);
+      ctx.lineTo(82, -6);
+      ctx.stroke();
+
+      // Nose
+      ctx.fillStyle = "#E28E82";
+      ctx.beginPath();
+      ctx.ellipse(0, 11, 13, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mouth
+      if (st === "speaking" || currentMouth > 0.04) {
+        const mouthH = 5 + currentMouth * 24;
+        const mouthW = 20 + currentMouth * 6;
+        ctx.fillStyle = "#6E1F1F";
+        ctx.beginPath();
+        ctx.ellipse(0, 45 + beardDrop * 0.25, mouthW, mouthH, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (currentMouth > 0.35) {
+          ctx.fillStyle = "#A93C3C";
+          ctx.beginPath();
+          ctx.ellipse(0, 45 + mouthH * 0.45 + beardDrop * 0.25, mouthW * 0.55, mouthH * 0.35, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (st === "thinking") {
+        ctx.strokeStyle = "#8C3232";
+        ctx.lineWidth = 3.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-10, 46);
+        ctx.quadraticCurveTo(2, 49, 13, 44);
+        ctx.stroke();
+      } else if (carolOn) {
+        ctx.strokeStyle = "#8C3232";
+        ctx.lineWidth = 4.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(0, 34, 20, 0.16 * Math.PI, 0.84 * Math.PI);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = "#8C3232";
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(0, 36, 17, 0.20 * Math.PI, 0.80 * Math.PI);
+        ctx.stroke();
+      }
+
+      // Mustache
+      const stacheLift = currentMouth * 2.5;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.ellipse(-25, 29 - stacheLift, 32, 12.5, -0.18, 0, Math.PI * 2);
+      ctx.ellipse(25, 29 - stacheLift, 32, 12.5, 0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Solid Cranberry Santa Hat (no dark fold patch)
+      const pomSway = carolOn
+        ? Math.sin(now * 0.0046) * 6
+        : Math.sin(now * 0.0024) * 3 + currentMouth * 4;
+      ctx.fillStyle = "#B83333";
+      ctx.beginPath();
+      ctx.moveTo(-88, -56);
+      ctx.bezierCurveTo(-84, -126, -24, -168, 44, -152);
+      ctx.bezierCurveTo(88, -142, 118, -108, 116, -74 + pomSway * 0.5);
+      ctx.lineTo(94, -68 + pomSway * 0.3);
+      ctx.bezierCurveTo(92, -92, 78, -108, 62, -106);
+      ctx.bezierCurveTo(78, -88, 86, -70, 88, -56);
+      ctx.closePath();
+      ctx.fill();
+
+      // Hanging Hat Pom-Pom
+      ctx.fillStyle = "#F2ECE1";
+      ctx.beginPath();
+      ctx.arc(108, -68 + pomSway, 19, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Plush Fur Brim
+      ctx.fillStyle = "#F2ECE1";
+      ctx.beginPath();
+      ctx.moveTo(-94, -52);
+      ctx.bezierCurveTo(-96, -78, -50, -82, 0, -82);
+      ctx.bezierCurveTo(50, -82, 96, -78, 94, -52);
+      ctx.bezierCurveTo(92, -40, 44, -46, 0, -46);
+      ctx.bezierCurveTo(-44, -46, -92, -40, -94, -52);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#E5DDD0";
+      ctx.beginPath();
+      ctx.moveTo(-90, -50);
+      ctx.quadraticCurveTo(0, -42, 90, -50);
+      ctx.quadraticCurveTo(0, -47, -90, -50);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore(); // End Santa
+
+      // 3. Flat Glass Reflection Streaks
+      ctx.fillStyle = "rgba(255, 255, 255, 0.045)";
+      ctx.beginPath();
+      ctx.moveTo(innerX + innerW * 0.08, innerY);
+      ctx.lineTo(innerX + innerW * 0.17, innerY);
+      ctx.lineTo(innerX, innerY + innerH * 0.24);
+      ctx.lineTo(innerX, innerY + innerH * 0.12);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(innerX + innerW * 0.21, innerY);
+      ctx.lineTo(innerX + innerW * 0.25, innerY);
+      ctx.lineTo(innerX, innerY + innerH * 0.34);
+      ctx.lineTo(innerX, innerY + innerH * 0.29);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. Cottage Window Mullions
+      const mullionW = Math.max(5, Math.round(8 * unit));
+      const transomY = innerY + innerH * 0.145;
+      const leftPaneX = innerX + innerW * 0.095;
+      const rightPaneX = innerX + innerW * 0.905;
+
+      ctx.strokeStyle = "#C9BFB0";
+      ctx.lineWidth = mullionW + 2;
+      ctx.beginPath();
+      ctx.moveTo(innerX, transomY + 1);
+      ctx.lineTo(innerX + innerW, transomY + 1);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#EFE8DC";
+      ctx.lineWidth = mullionW;
+      ctx.beginPath();
+      ctx.moveTo(innerX, transomY);
+      ctx.lineTo(innerX + innerW, transomY);
+      ctx.moveTo(innerX + innerW * 0.33, innerY);
+      ctx.lineTo(innerX + innerW * 0.33, transomY);
+      ctx.moveTo(innerX + innerW * 0.67, innerY);
+      ctx.lineTo(innerX + innerW * 0.67, transomY);
+      ctx.moveTo(leftPaneX, transomY);
+      ctx.lineTo(leftPaneX, innerY + innerH);
+      ctx.moveTo(rightPaneX, transomY);
+      ctx.lineTo(rightPaneX, innerY + innerH);
+      ctx.moveTo(innerX, innerY + innerH * 0.54);
+      ctx.lineTo(leftPaneX, innerY + innerH * 0.54);
+      ctx.moveTo(rightPaneX, innerY + innerH * 0.54);
+      ctx.lineTo(innerX + innerW, innerY + innerH * 0.54);
+      ctx.stroke();
+
+      ctx.fillStyle = "#E8EEF2";
+      ctx.beginPath();
+      ctx.ellipse(innerX + innerW * 0.12, innerY + innerH, innerW * 0.17, 11 * unit, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(innerX + innerW * 0.88, innerY + innerH, innerW * 0.17, 11 * unit, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore(); // End glass clip
+
+      // 5. Inner Ivory Sash Outline
+      ctx.strokeStyle = "#EFE8DC";
+      ctx.lineWidth = Math.max(6, Math.round(9 * unit));
+      ctx.beginPath();
+      ctx.roundRect(innerX, innerY, innerW, innerH, [archR, archR, 3, 3]);
+      ctx.stroke();
+
+      // 6. Protruding Wooden Windowsill & Apron
+      const sillY = outerY + outerH;
+      const sillOverhang = Math.round(8 * unit);
+
+      ctx.fillStyle = "#332018";
+      ctx.fillRect(outerX + 10 * unit, sillY + sillHeight - 2, outerW - 20 * unit, apronHeight);
+      ctx.fillStyle = "#4A3124";
+      ctx.fillRect(outerX + 22 * unit, sillY + sillHeight - 2, 16 * unit, apronHeight + 2);
+      ctx.fillRect(outerX + outerW - 38 * unit, sillY + sillHeight - 2, 16 * unit, apronHeight + 2);
+
+      ctx.fillStyle = "#6B4A38";
+      ctx.beginPath();
+      ctx.roundRect(outerX - sillOverhang, sillY, outerW + sillOverhang * 2, sillHeight, 6 * unit);
+      ctx.fill();
+      ctx.fillStyle = "#4A3124";
+      ctx.fillRect(outerX - sillOverhang + 2, sillY + sillHeight * 0.55, outerW + sillOverhang * 2 - 4, sillHeight * 0.45);
+
+      // 7. Full Christmas Garland
+      drawSillGarland(
+        outerX + 12 * unit,
+        outerX + outerW - 12 * unit,
+        sillY + sillHeight * 0.42,
+        unit
+      );
+
+      requestAnimationFrame(drawFrame);
+    }
+
+    requestAnimationFrame(drawFrame);
+  </script>
+</body>
+</html>
