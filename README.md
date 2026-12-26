@@ -187,11 +187,22 @@ arecord -D plughw:2,0 -f S16_LE -r 16000 -c 1 -d 4 -t wav /tmp/test_mic.wav
 aplay -D plughw:2,0 /tmp/test_mic.wav
 ```
 
-* Adjust capture levels if needed using `alsamixer -c 2 -V capture` (and playback via `alsamixer -c 2`), then persist your ALSA mixer state:
+#### Adjust Speaker Output Volume (`alsamixer`)
+By default, Linux does not drive the reSpeaker Flex XVF3800 amplifier at full power, so Santa's voice may sound noticeably quiet over the 3W speaker. Increase the playback level manually using `alsamixer` (replace `2` with your reSpeaker card number from `aplay -l`):
+
+```bash
+alsamixer -c 2
+```
+
+1. Press **F3** to make sure you are viewing **Playback** controls, then use the **Up/Down arrow keys** to raise the speaker volume to **around 80%**.
+2. **Avoid setting volume to 100%:** Pushing the 3W speaker to maximum output can cause sharp USB current spikes, leading to audio clipping, microphone dropouts, or brownouts on the reSpeaker/USB rail (especially since `start_santa.sh` already applies a slight software boost via `VOICE_GAIN=1.15`).
+3. If recording is silent while playback works, check that the hardware **Mute LED** on the reSpeaker board is off, or press **F4** (or run `alsamixer -c 2 -V capture`) to verify capture gain.
+4. Press **Esc** to exit `alsamixer`, then save your volume levels permanently so they persist across reboots:
 
 ```bash
 sudo alsactl store
 ```
+
 
 ---
 
@@ -312,8 +323,10 @@ Before pulling containers from **[reComputer AI Lab](https://sensecraft.seeed.cc
 
 2. **Download the official Kokoro-ONNX v1.0 model weights and voice pack (`model-files-v1.1` release):**
    ```bash
-   wget [https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx](https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx)
-   wget [https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin](https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin)
+   mkdir -p ~/santa-app/kokoro
+   wget -P ~/santa-app/kokoro https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.int8.onnx
+   wget -P ~/santa-app/kokoro https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin
+
    ```
    *(Ensure `kokoro-v1.0.onnx` and `voices-v1.0.bin` are located in the path expected by `app.py` inside `~/santa-app`.)*
 
