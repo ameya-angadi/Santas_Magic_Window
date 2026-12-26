@@ -119,9 +119,8 @@ Unbox the **reComputer RK3588** and unscrew the bottom enclosure cover to expose
 ### Step 1: Install the OS onto the 256GB NVMe SSD
 * **Official Documentation:** [reComputer RK3588 Overview and Setup Guide (reComputer AI Lab)](https://sensecraft.seeed.cc/ai-lab/en/tutorials/rk/edge-ai-computer/rk3588/recomputer-rk3588-overview)
 
-Download the latest official **Armbian / Linux OS image** for the reComputer RK3588 from the documentation portal above. You can install the OS onto the 256GB NVMe M.2 SSD using either of the two methods below:
+Download the latest official **Armbian / Linux OS image** for the reComputer RK3588 from the documentation portal above, then follow the steps below to boot from a microSD card and migrate the OS onto the 256GB NVMe M.2 SSD:
 
-#### Option A: Boot from microSD First and Migrate to NVMe (`armbian-install` — Recommended)
 1. Flash the reComputer RK3588 Armbian image onto a microSD card using **Armbian Imager**.
 2. Insert the microSD card into the reComputer RK3588, connect an HDMI monitor (for initial setup) and keyboard/mouse, and power on the board.
 3. Complete the first-boot user setup, open a terminal, and verify that the 256GB NVMe drive is detected (typically listed as `/dev/nvme0n1`):
@@ -203,7 +202,6 @@ alsamixer -c 2
 sudo alsactl store
 ```
 
-
 ---
 
 ### Step 4: Verify the RKNPU Driver and Install Docker
@@ -219,12 +217,13 @@ Before pulling containers from **[reComputer AI Lab](https://sensecraft.seeed.cc
    ```bash
    bash <(curl -fsSL [https://get.docker.com](https://get.docker.com))
    ```
-   Enable and start the Docker daemon, and optionally add your user to the `docker` group:
+   Enable and start the Docker daemon, and add your user to the `docker` group:
    ```bash
    sudo systemctl enable docker
    sudo systemctl start docker
    sudo usermod -aG docker $USER
    ```
+   Log out and back in (or reboot) after adding your user to the `docker` group so the desktop shortcut can start and stop Docker containers without prompting for a password.
 
    > **Note for Armbian 26.8.7 Gnome or newer with OTA `overlayroot`:** Per the official reComputer AI Lab documentation, configure Docker's storage driver/root directory before running containers to avoid overlay mount errors.
 
@@ -324,11 +323,10 @@ Before pulling containers from **[reComputer AI Lab](https://sensecraft.seeed.cc
 2. **Download the official Kokoro-ONNX v1.0 model weights and voice pack (`model-files-v1.1` release):**
    ```bash
    mkdir -p ~/santa-app/kokoro
-   wget -P ~/santa-app/kokoro https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.int8.onnx
-   wget -P ~/santa-app/kokoro https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin
-
+   wget -P ~/santa-app/kokoro [https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.int8.onnx](https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.int8.onnx)
+   wget -P ~/santa-app/kokoro [https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin](https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin)
    ```
-   *(Ensure `kokoro-v1.0.onnx` and `voices-v1.0.bin` are located in the path expected by `app.py` inside `~/santa-app`.)*
+   *(Ensure `kokoro-v1.0.int8.onnx` and `voices-v1.0.bin` are inside `~/santa-app/kokoro`, which is the path expected by `app.py`.)*
 
 ---
 
@@ -413,7 +411,6 @@ Santas_Magic_Window/
 
 ---
 
-## Open-Source Credits and Disclosure
+## Open-Source Credits
 
 * Built with **[OpenAI Whisper](https://github.com/openai/whisper)**, **[Meta Llama 3.2 3B Instruct](https://ai.meta.com/llama/)**, **[Kokoro-ONNX](https://github.com/thewh1teagle/kokoro-onnx)**, **[FastAPI](https://fastapi.tiangolo.com/)**, and **[Seeed Studio reComputer AI Lab](https://sensecraft.seeed.cc/ai-lab/en)** (**[reComputer-RK-LLM](https://github.com/Seeed-Projects/reComputer-RK-LLM)**).
-
